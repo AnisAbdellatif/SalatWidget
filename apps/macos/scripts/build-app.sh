@@ -35,8 +35,10 @@ if [[ -n "${DEV:-}" ]]; then
 fi
 [[ -f Support/AppIcon.icns ]] && cp Support/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
-# Ad-hoc signature so Gatekeeper, the Keychain and login items accept the bundle
-# locally. Use a Developer ID identity (SIGN_IDENTITY=...) and notarize to distribute.
-codesign --force --options runtime --timestamp=none --sign "${SIGN_IDENTITY:--}" "$APP"
+# Ad-hoc signature by default so Gatekeeper, the Keychain and login items accept the bundle
+# locally. SIGN_IDENTITY="Developer ID Application" signs for distribution (make-dmg.sh notarizes).
+identity="${SIGN_IDENTITY:--}"
+if [[ "$identity" == "-" ]]; then timestamp=--timestamp=none; else timestamp=--timestamp; fi
+codesign --force --options runtime "$timestamp" --sign "$identity" "$APP"
 
 echo "Built $APP ($(lipo -archs "$APP/Contents/MacOS/SalatWidget"))"
