@@ -39,7 +39,10 @@ final class AppModel {
     enum LoadState: Equatable {
         case idle
         case loading
-        case failed(String)
+        /// `offline` is true only when the device has no connection; any other failure
+        /// (Mawaqit down, an error response, an unreadable page) is a problem with the
+        /// server or its data, and says so.
+        case failed(String, offline: Bool)
     }
 
     // MARK: State
@@ -164,7 +167,10 @@ final class AppModel {
             setLoadState(.idle)
         } catch {
             Logger.app.error("Refresh failed: \(error.localizedDescription, privacy: .public)")
-            setLoadState(.failed(error.localizedDescription))
+            let offline = (error as? URLError).map {
+                [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed].contains($0.code)
+            } ?? false
+            setLoadState(.failed(error.localizedDescription, offline: offline))
         }
     }
 

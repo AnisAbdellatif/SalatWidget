@@ -112,7 +112,7 @@ private struct LoadingPlaceholder: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            if case let .failed(message) = model.loadState {
+            if case let .failed(message, _) = model.loadState {
                 ContentUnavailableView {
                     Label("Couldn't load times", systemImage: "wifi.exclamationmark")
                 } description: {
@@ -192,9 +192,15 @@ private struct TimesFooter: View {
                 ProgressView().controlSize(.mini)
                 Text("Updating…")
             }
-        case .failed where model.timetable != nil:
-            Label("Offline · saved times", systemImage: "icloud.slash")
-                .help("Showing the last downloaded timetable")
+        case let .failed(message, offline) where model.timetable != nil:
+            if offline {
+                Label("Offline · saved times", systemImage: "icloud.slash")
+                    .help("No internet connection. Showing the last downloaded timetable.")
+            } else {
+                // The device is online, so say what went wrong instead of "offline".
+                Label("Couldn't update · saved times", systemImage: "exclamationmark.triangle")
+                    .help("\(message) Showing the last downloaded timetable.")
+            }
         case .idle, .failed:
             if let lastUpdated = model.lastUpdated {
                 // An absolute time stays correct without a timer, unlike "5 minutes ago".

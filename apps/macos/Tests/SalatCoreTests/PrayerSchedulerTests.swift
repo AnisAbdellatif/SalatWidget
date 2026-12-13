@@ -138,8 +138,18 @@ struct PrayerSchedulerTests {
         #expect(schedule.time(for: .fajr)?.iqama == date(24, 6, 25))   // offset
         #expect(schedule.time(for: .dhuhr)?.iqama == date(24, 14, 0))  // fixed time
         #expect(schedule.time(for: .asr)?.iqama == nil)                // fixed time before the adhan
-        #expect(schedule.time(for: .maghrib)?.iqama == nil)            // zero offset
+        #expect(schedule.time(for: .maghrib)?.iqama == date(24, 18, 11)) // zero offset: iqama is the adhan
         #expect(schedule.time(for: .isha)?.iqama == nil)               // empty rule
+    }
+
+    @Test func keepsAnIqamaEqualToTheAdhan() throws {
+        // Mawaqit lets a mosque pray right at the adhan; the iqama column must still show it.
+        var configuration = try Fixture.configuration
+        configuration.iqamaCalendar[9]["24"] = ["+10", "13:05", "15:39", "+5", "+5"]
+        let scheduler = PrayerScheduler(timetable: Timetable(slug: "x", configuration: configuration, fetchedAt: date(23, 9, 0)))
+        let schedule = try #require(scheduler.schedule(for: date(24, 12, 0)))
+        #expect(schedule.time(for: .dhuhr)?.iqama == date(24, 13, 5))
+        #expect(schedule.time(for: .asr)?.iqama == date(24, 15, 39))
     }
 
     // MARK: Status

@@ -566,11 +566,23 @@ impl Panel {
         *inner.slug.borrow_mut() = snapshot.slug.clone();
         inner.shown_day.set(None);
 
+        // The reason a refresh failed, so the footer can say more than "offline".
+        inner.footer.set_tooltip_text(match &snapshot.load_state {
+            LoadState::Failed(message) => Some(message.as_str()),
+            _ => None,
+        });
         inner
             .footer
             .set_text(&match (&snapshot.load_state, snapshot.fetched_at) {
                 (LoadState::Loading, _) => "Updating…".to_owned(),
-                (LoadState::Failed(_), Some(_)) => "Offline · showing saved times".to_owned(),
+                // store.rs words a connection failure "Couldn't reach mawaqit.net: …";
+                // anything else (an error response, an unreadable page) is Mawaqit's.
+                (LoadState::Failed(message), Some(_)) if message.starts_with("Couldn't reach") => {
+                    "Offline · showing saved times".to_owned()
+                }
+                (LoadState::Failed(_), Some(_)) => {
+                    "Couldn't update · showing saved times".to_owned()
+                }
                 (LoadState::Failed(message), None) => message.clone(),
                 (LoadState::Idle, Some(at)) => format!("Updated {}", local_time(at)),
                 (LoadState::Idle, None) => "mawaqit.net".to_owned(),
