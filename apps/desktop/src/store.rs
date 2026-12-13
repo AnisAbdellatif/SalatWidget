@@ -189,7 +189,7 @@ impl Cached {
             .map_err(|e| e.to_string())?;
         let configuration_json = mawaqit::extract_conf_data(&html)
             .map_err(|e| e.to_string())?
-            .to_owned();
+            .into_owned();
         // Validate now rather than when it's first shown.
         mawaqit::MosqueConfiguration::from_json(&configuration_json).map_err(|e| e.to_string())?;
         Ok(Self {
